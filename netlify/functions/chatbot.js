@@ -28,8 +28,13 @@ exports.handler = async (event) => {
         Authorization: `Bearer ${process.env.GROQ_KEY}`,
       },
       body: JSON.stringify({
-        model: "llama-3.1-8b-instant",
-        max_tokens: 400,
+        // llama-3.1-8b-instant was shut down by Groq on 16 Aug 2026.
+        // gpt-oss-20b is a reasoning model: keep reasoning short and out of the
+        // reply, and leave enough token room for reasoning + answer.
+        model: "openai/gpt-oss-20b",
+        reasoning_effort: "low",
+        include_reasoning: false,
+        max_tokens: 1024,
         messages: [{ role: "system", content: system }, ...messages],
       }),
     });
