@@ -69,8 +69,10 @@ exports.handler = async (event) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        // New sb_secret_ keys are not JWTs: Supabase requires them on the apikey
+        // header only. Sending one as "Authorization: Bearer" gets it parsed as a JWT
+        // and rejected. See supabase.com/docs/guides/getting-started/migrating-to-new-api-keys
         apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
       },
       body: JSON.stringify({ type: "recovery", email, redirect_to: redirectTo }),
     });
