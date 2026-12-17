@@ -3,12 +3,18 @@ import { createClient } from "@supabase/supabase-js";
 
 // ╔══════════════════════════════════════════════════════════════════════════════╗
 // ║  BFRS Special Events Staffing v0.4 — Supabase Edition                       ║
-// ║  Replace YOUR_SUPABASE_URL and YOUR_SUPABASE_ANON_KEY below                 ║
+// ║  Supabase key: set VITE_SUPABASE_PUBLISHABLE_KEY in Netlify (see below)     ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
 const SUPABASE_URL = "https://tohhqssnngvavkkeqzfl.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvaGhxc3Nubmd2YXZra2VxemZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1NDg2NTAsImV4cCI6MjA5MDEyNDY1MH0.3mma-zOBQ63AM7FgHjRrKrnB_MX1FljnJPCrpmAMbIc";
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Supabase is retiring the legacy JWT "anon" key (late 2026). The publishable key
+// (sb_publishable_...) replaces it with the same low privileges; it is safe to ship
+// in client code. Set VITE_SUPABASE_PUBLISHABLE_KEY in Netlify (read at build time).
+// The legacy key below is only a fallback until that variable is set; remove it
+// once the legacy keys are deactivated in Supabase.
+const LEGACY_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvaGhxc3Nubmd2YXZra2VxemZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1NDg2NTAsImV4cCI6MjA5MDEyNDY1MH0.3mma-zOBQ63AM7FgHjRrKrnB_MX1FljnJPCrpmAMbIc";
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || LEGACY_SUPABASE_ANON_KEY;
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const APP_VERSION = "0.5.0";
 const SOFT_LIMIT = 4;
