@@ -2493,13 +2493,16 @@ function StaffView({ profile, notify, openHelpChat, onLogout }) {
     {/* ── ALL EVENTS ── */}
     {tab === "events" && <>
       <div className="stw">
-        <div className="stc stc-link" onClick={() => setTab("events")} title="View all events"><div className="sv sa">{visibleEvents.length}</div><div className="svl">Events</div></div>
+        <div className="stc stc-link" onClick={() => { const el = document.getElementById("staff-events-list"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} title="View all events"><div className="sv sa">{visibleEvents.length}</div><div className="svl">Events</div></div>
         <div className="stc stc-link" onClick={() => setTab("my")} title="View your events"><div className="sv so">{mySignups.filter(s=>s.status==="pending").length}</div><div className="svl">Pending</div></div>
         <div className="stc stc-link" onClick={() => setTab("my")} title="View your events"><div className="sv sg">{mySignups.filter(s=>s.status==="confirmed").length}</div><div className="svl">Approved</div></div>
         <div className="stc stc-link" onClick={() => setTab("hours")} title="View your hours"><div className="sv sy">{myScheduledHours.toFixed(1)}</div><div className="svl">My Hours</div></div>
         <div className="stc stc-link" onClick={() => setTab("profile")} title="Edit your profile"><div className="sv sa" style={{fontSize:20}}>👤</div><div className="svl">My Profile</div></div>
         <div className="stc stc-link" onClick={openHelpChat} title="Ask the app assistant"><div className="sv sa" style={{fontSize:20}}>🤖</div><div className="svl">Help</div></div>
       </div>
+      {/* Scroll target for the Events tile above. The tile is on this same tab,
+          so it used to "switch" to the tab you were already on and do nothing. */}
+      <div id="staff-events-list" style={{ scrollMarginTop: 12 }} />
       {visibleEvents.map(ev => {
         const es = signups.filter(s => s.event_id === ev.id && s.status === "confirmed");
         const pc = es.filter(s => { const p = profiles.find(x => x.id === s.staff_id); return p?.level === "Paramedic"; }).length;
