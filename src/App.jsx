@@ -849,7 +849,13 @@ export default function App() {
     }
   };
 
-  const handleLogout = async () => { await supabase.auth.signOut(); setSession(null); setProfile(null); };
+  // Ask first so an accidental tap doesn't log someone out (many users don't
+  // remember their password).
+  const doLogout = async () => { await supabase.auth.signOut(); setSession(null); setProfile(null); };
+  const handleLogout = async () => {
+    if (!window.confirm("Are you sure you want to log out?")) return;
+    await doLogout();
+  };
 
   if (loading) return (<><style>{css}</style><div className="lw"><div className="ld"><div className="spinner" /><span style={{ fontSize: 12 }}>Loading...</span></div></div></>);
 
@@ -866,7 +872,7 @@ export default function App() {
         ) : !session || !profile ? (
           <Auth onLogin={(s, p) => { setSession(s); setProfile(p); }} notify={notify} theme={theme} toggleTheme={toggleTheme} />
         ) : !profile.approved ? (
-          <PendingScreen onLogout={handleLogout} theme={theme} toggleTheme={toggleTheme} />
+          <PendingScreen onLogout={doLogout} theme={theme} toggleTheme={toggleTheme} />
         ) : (
           <>
             <div className="hdr">
@@ -874,9 +880,7 @@ export default function App() {
               <div className="hdr-r">
                 <div className="pill">{profile.name}<span className={`rb${profile.role === "coordinator" ? " co" : ""}`}>{profile.role}</span></div>
                 <button className="theme-btn" onClick={toggleTheme} title={theme === "dark" ? "Light mode" : "Dark mode"}>{theme === "dark" ? "☀️" : "🌙"}</button>
-                <button className="lo" onClick={() => setShowPwModal(true)} style={{ borderColor: "var(--a)", color: "var(--a)" }}>🔑</button>
                 {profile.role === "coordinator" && <button className="lo" onClick={() => setViewAsStaff(v => !v)} style={{ borderColor: viewAsStaff ? "var(--g)" : "var(--bd)", color: viewAsStaff ? "var(--g)" : "var(--t2)", fontSize: 10 }}>{viewAsStaff ? "👁 Staff View" : "👁 Coord"}</button>}
-                <button className="lo" onClick={handleLogout}>Logout</button>
               </div>
             </div>
             {showPwModal && <ChangePassword onClose={() => setShowPwModal(false)} notify={notify} />}
@@ -896,8 +900,8 @@ export default function App() {
             )}
             <main className="mn">
               {profile.role === "coordinator" && !viewAsStaff
-                ? <CoordView profile={profile} notify={notify} />
-                : <StaffView profile={profile} notify={notify} openHelpChat={() => setShowHelpChat(true)} />}
+                ? <CoordView profile={profile} notify={notify} onLogout={handleLogout} />
+                : <StaffView profile={profile} notify={notify} openHelpChat={() => setShowHelpChat(true)} onLogout={handleLogout} />}
             </main>
           </>
         )}
@@ -1235,9 +1239,10 @@ const getRecommended = (pendingSignups, profiles, event, allSignups, allEvents) 
 };
 
 // ─── COORDINATOR VIEW ─────────────────────────────────────────────────────────
-function CoordView({ profile, notify }) {
+function CoordView({ profile, notify, onLogout }) {
   const { profiles, events, signups, attendance, cancelReqs, activityLog, feedback, loading, refresh } = useData();
   const [tab, setTab] = useState("dash");
+  const [showPwModal, setShowPwModal] = useState(false);
   const [addEv, setAddEv] = useState({ name: "", date: "", time_start: "", time_end: "", location: "", venue: "", notes: "", needed_paramedics: 2, needed_emts: 2 });
   const [selEv, setSelEv] = useState(null);
   const [addStaffSel, setAddStaffSel] = useState("");
@@ -1687,6 +1692,12 @@ function CoordView({ profile, notify }) {
           </tbody>
         </table>
       </div>
+      {/* Account: moved here from the top bar so it can't be tapped by accident */}
+      <div style={{ display: "flex", gap: 10, marginTop: 24 }}>
+        <button className="bt bp" style={{ flex: 1, fontSize: 13 }} onClick={() => setShowPwModal(true)}>🔑 Change Password</button>
+        <button className="bt btr" style={{ flex: 1, fontSize: 13 }} onClick={onLogout}>Log Out</button>
+      </div>
+      {showPwModal && <ChangePassword onClose={() => setShowPwModal(false)} notify={notify} />}
     </>}
 
     {/* ── EVENTS ── */}
@@ -2196,7 +2207,7 @@ function CoordView({ profile, notify }) {
     </>}
   </>);
 }
-function MyProfileTab({ profile, notify, refresh }) {
+function MyProfileTab({ profile, notify, refresh, onLogout }) {
   const [staffProfSaving, setStaffProfSaving] = useState(false);
   const [staffProfMsg, setStaffProfMsg] = useState("");
   const [staffEditProf, setStaffEditProf] = useState({
@@ -2305,11 +2316,14 @@ function MyProfileTab({ profile, notify, refresh }) {
     <div style={{marginTop:12}}>
       <button className="bt bp" style={{width:"100%",fontSize:13}} onClick={() => setShowPwModal(true)}>🔑 Change Password</button>
     </div>
+    <div style={{marginTop:12}}>
+      <button className="bt btr" style={{width:"100%",fontSize:13}} onClick={onLogout}>Log Out</button>
+    </div>
     {showPwModal && <ChangePassword onClose={() => setShowPwModal(false)} notify={notify} />}
   </>);
 }
 
-function StaffView({ profile, notify, openHelpChat }) {
+function StaffView({ profile, notify, openHelpChat, onLogout }) {
   const { profiles, events, signups, attendance, cancelReqs, activityLog, loading, refresh } = useData();
   const [tab, setTab] = useState("events");
   const [expandedPeriods, setExpandedPeriods] = useState(() => {
@@ -2494,13 +2508,16 @@ function StaffView({ profile, notify, openHelpChat }) {
     {/* ── ALL EVENTS ── */}
     {tab === "events" && <>
       <div className="stw">
-        <div className="stc stc-link" onClick={() => setTab("events")} title="View all events"><div className="sv sa">{visibleEvents.length}</div><div className="svl">Events</div></div>
+        <div className="stc stc-link" onClick={() => { const el = document.getElementById("staff-events-list"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} title="View all events"><div className="sv sa">{visibleEvents.length}</div><div className="svl">Events</div></div>
         <div className="stc stc-link" onClick={() => setTab("my")} title="View your events"><div className="sv so">{mySignups.filter(s=>s.status==="pending").length}</div><div className="svl">Pending</div></div>
         <div className="stc stc-link" onClick={() => setTab("my")} title="View your events"><div className="sv sg">{mySignups.filter(s=>s.status==="confirmed").length}</div><div className="svl">Approved</div></div>
         <div className="stc stc-link" onClick={() => setTab("hours")} title="View your hours"><div className="sv sy">{myScheduledHours.toFixed(1)}</div><div className="svl">My Hours</div></div>
         <div className="stc stc-link" onClick={() => setTab("profile")} title="Edit your profile"><div className="sv sa" style={{fontSize:20}}>👤</div><div className="svl">My Profile</div></div>
         <div className="stc stc-link" onClick={openHelpChat} title="Ask the app assistant"><div className="sv sa" style={{fontSize:20}}>🤖</div><div className="svl">Help</div></div>
       </div>
+      {/* Scroll target for the Events tile above. The tile is on this same tab,
+          so it used to "switch" to the tab you were already on and do nothing. */}
+      <div id="staff-events-list" style={{ scrollMarginTop: 12 }} />
       {visibleEvents.map(ev => {
         const es = signups.filter(s => s.event_id === ev.id && s.status === "confirmed");
         const pc = es.filter(s => { const p = profiles.find(x => x.id === s.staff_id); return p?.level === "Paramedic"; }).length;
@@ -2657,6 +2674,6 @@ function StaffView({ profile, notify, openHelpChat }) {
     </>}
 
     {/* ── MY PROFILE TAB ── */}
-    {tab === "profile" && <MyProfileTab profile={profile} notify={notify} refresh={refresh} />}
+    {tab === "profile" && <MyProfileTab profile={profile} notify={notify} refresh={refresh} onLogout={onLogout} />}
   </>);
 }
