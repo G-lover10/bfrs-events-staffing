@@ -1430,7 +1430,16 @@ function CoordView({ profile, notify }) {
     await logActivity("denied_signup", "signup", signupId, { staffName: ac?.name, eventName: ev?.name });
     notify(`${ac?.name} denied for ${ev?.name}.`); refresh();
   };
-  const pendingSignups = signups.filter(s => s.status === "pending");
+  // Only count pending signups for events today or later (local date). Old
+  // pending rows for past or deleted events stay in the database but no longer
+  // inflate the badge/tile (this is what produced the "6656" count).
+  const _now = new Date();
+  const todayISO = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`;
+  const pendingSignups = signups.filter(s => {
+    if (s.status !== "pending") return false;
+    const ev = events.find(e => e.id === s.event_id);
+    return !!(ev && ev.date && ev.date >= todayISO);
+  });
 
   // ── Cancel requests ──
   const approveCR = async (crId) => {
